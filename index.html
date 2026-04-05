@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8">
+<title>PRO STABLE TV TICKER</title>
+
+<style>
+body{
+    margin:0;
+    background:transparent;
+    font-family:Arial;
+}
+
+/* BAR */
+.ticker{
+    position:fixed;
+    bottom:0;
+    width:100%;
+    display:flex;
+    overflow:hidden;
+    background:black;
+    border-top:3px solid red;
+}
+
+/* LABELS */
+.label{
+    padding:10px 15px;
+    font-weight:bold;
+    color:white;
+    flex-shrink:0;
+}
+
+.weather{background:#007BFF;}
+.sport{background:#28a745;}
+.breaking{background:red;}
+
+/* TEXT */
+.marquee{
+    flex:1;
+    overflow:hidden;
+    white-space:nowrap;
+}
+
+.marquee span{
+    display:inline-block;
+    padding-left:100%;
+    animation:scroll 25s linear infinite;
+    color:yellow;
+    font-size:18px;
+    font-weight:bold;
+}
+
+@keyframes scroll{
+    0%{transform:translateX(0);}
+    100%{transform:translateX(-100%);}
+}
+</style>
+</head>
+
+<body>
+
+<div class="ticker">
+
+    <div class="label weather">WEATHER</div>
+    <div class="marquee"><span id="weather">Loading...</span></div>
+
+    <div class="label sport">SPORT</div>
+    <div class="marquee">
+        <span>⚽ Shqipëria LIVE • 🏀 NBA rezultate • 🎾 Tenis Grand Slam • </span>
+    </div>
+
+    <div class="label breaking">BREAKING</div>
+    <div class="marquee"><span id="news">Loading...</span></div>
+
+</div>
+
+<script>
+
+////////////////////////////
+// 🧠 CACHE SYSTEM (ANTI FREEZE)
+////////////////////////////
+let cache = {
+    weather: "",
+    news: ""
+};
+
+////////////////////////////
+// 🌍 WEATHER (STABLE)
+////////////////////////////
+async function getWeather(){
+    try{
+        const cities=[
+            {n:"Tiranë",lat:41.3275,lon:19.8189},
+            {n:"Shkup",lat:41.9973,lon:21.4280},
+            {n:"Prishtinë",lat:42.6629,lon:21.1655},
+            {n:"Ulqin",lat:41.9294,lon:19.2244}
+        ];
+
+        let txt="";
+
+        for(let c of cities){
+            let r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current_weather=true`);
+            let d=await r.json();
+            txt+=`${c.n} 🌡️ ${d.current_weather.temperature}°C • `;
+        }
+
+        cache.weather = txt;
+        document.getElementById("weather").innerText = txt;
+
+    }catch(e){
+        document.getElementById("weather").innerText = cache.weather || "Weather offline";
+    }
+}
+
+////////////////////////////
+// 📰 NEWS (STABLE + FALLBACK)
+////////////////////////////
+async function getNews(){
+    try{
+        let r=await fetch("https://api.rss2json.com/v1/api.json?rss_url=https://feeds.bbci.co.uk/news/rss.xml");
+        let d=await r.json();
+
+        let txt="";
+        d.items.slice(0,5).forEach(n=>{
+            txt+="🔴 "+n.title+" • ";
+        });
+
+        cache.news = txt;
+        document.getElementById("news").innerText = txt;
+
+    }catch(e){
+        document.getElementById("news").innerText = cache.news || "News offline";
+    }
+}
+
+////////////////////////////
+// 🔄 CONTROLLED REFRESH (NO FREEZE)
+////////////////////////////
+function loop(){
+    getWeather();
+    getNews();
+}
+
+// initial load
+loop();
+
+// slow & safe intervals
+setInterval(loop, 180000); // 3 minutes
+
+</script>
+
+</body>
+</html>
